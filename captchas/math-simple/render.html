@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Captcha Math</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      background: #f5f7fa;
+    }
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 2rem;
+      width: 340px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .icon { font-size: 48px; margin-bottom: 0.5rem; }
+    h2 { margin: 0 0 1.5rem 0; font-size: 16px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .question {
+      font-size: 36px;
+      font-weight: bold;
+      color: #185FA5;
+      padding: 1.5rem;
+      background: #E6F1FB;
+      border-radius: 12px;
+      margin-bottom: 1rem;
+      font-family: 'Courier New', monospace;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      font-size: 20px;
+      text-align: center;
+      border: 2px solid #ccc;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      box-sizing: border-box;
+    }
+    input:focus { border-color: #185FA5; outline: none; }
+    button {
+      width: 100%;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: bold;
+      text-transform: uppercase;
+      background: #185FA5;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover { background: #0C447C; }
+    .msg { margin-top: 1rem; font-size: 14px; min-height: 20px; }
+    .ok { color: #3B6D11; }
+    .err { color: #A32D2D; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="icon">🧮</div>
+    <h2>Résous ce calcul</h2>
+    <div class="question" id="question">...</div>
+    <input type="number" id="answer" placeholder="?" autofocus>
+    <button onclick="valider()">Valider</button>
+    <p class="msg" id="msg"></p>
+  </div>
+
+
+  <script>
+  // ─── Configuration ───
+  const API_KEY = "{{API_KEY}}"
+  const API_BASE = "http://localhost:3000/api/v1/captcha"
+
+  // ─── Override clé API depuis le parent (demo.html) ───
+  let API_KEY_OVERRIDE = null
+
+  window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin) return
+    if (event.data?.type === 'SET_API_KEY') {
+      API_KEY_OVERRIDE = event.data.apiKey
+      charger()
+    }
+  })
+
+  function getApiKey() {
+    return API_KEY_OVERRIDE || API_KEY
+  }
+
+  function notifyParent(type, data = {}) {
+    if (window.parent !== window) {
+      window.parent.postMessage({ type, ...data }, window.location.origin)
+    }
+  }
+
+  let captchaId = null
+
+  async function charger() {
+    const res = await fetch(`${API_BASE}/generate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${getApiKey()}`
+      },
+      body: JSON.stringify({ type: "math-simple" })
+    })
+    const data = await res.json()
+    captchaId = data.captcha_id
+    document.getElementById("question").textContent = data.payload.question
+  }
+
+  async function valider() {
+    const answer = document.getElementById("answer").value
+    const msg = document.getElementById("msg")
+    const res = await fetch(`${API_BASE}/verify`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${getApiKey()}`
+      },
+      body: JSON.stringify({ captcha_id: captchaId, answer: answer })
+    })
+    const data = await res.json()
+    if (data.success) {
+      // ─── Notifie le parent ───
+      notifyParent('CAPTCHA_VALIDATED', { captcha_id: captchaId })
+
+      msg.textContent = "✓ Correct !"
+      msg.className = "msg ok"
+      setTimeout(() => {
+        document.getElementById("answer").value = ""
+        msg.textContent = ""
+        charger()
+      }, 1500)
+    } else {
+      msg.textContent = "✗ Mauvaise réponse, essaie encore"
+      msg.className = "msg err"
+    }
+  }
+
+  document.getElementById("answer").addEventListener("keydown", e => {
+    if (e.key === "Enter") valider()
+  })
+
+  charger()
+</script>

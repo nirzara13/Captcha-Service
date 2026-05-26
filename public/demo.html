@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Démo d'intégration — CaptchaService</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Aclonica&family=Mulish:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap');
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Mulish', sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #f5f7fa 0%, #e8edf5 100%);
+      color: #2c2c2a;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      text-align: center;
+      padding: 2rem 1rem 1.5rem;
+      background: white;
+      border-bottom: 1px solid #e0e0e0;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+    }
+
+    header h1 {
+      font-family: 'Aclonica', sans-serif;
+      font-size: 32px;
+      font-weight: 400;
+      margin: 0 0 0.25rem;
+      color: #185FA5;
+    }
+
+    header .subtitle {
+      font-size: 13px;
+      color: #888;
+    }
+
+    .nav-links {
+      margin-top: 1rem;
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #185FA5;
+      text-decoration: none;
+      padding: 6px 14px;
+      border: 1px solid #185FA5;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-links a:hover { background: #185FA5; color: white; }
+
+    main {
+      flex: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+      width: 100%;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+    }
+
+    @media (max-width: 880px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: white;
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+      border: 1px solid #eee;
+    }
+
+    .panel h2 {
+      font-family: 'Aclonica', sans-serif;
+      font-size: 20px;
+      font-weight: 400;
+      margin: 0 0 1.5rem;
+      color: #185FA5;
+    }
+
+    .field {
+      margin-bottom: 1.25rem;
+    }
+
+    .field label { 
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #000000;  /* couleur plus foncée pour les labels comme dans les NOM , EMAIL */
+      margin-bottom: 0.4rem;
+    }
+
+    .field .help {
+      font-size: 11px;
+      color: #888;     
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-family: 'Mulish', sans-serif;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      background: white;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: #185FA5;
+      box-shadow: 0 0 0 3px rgba(24,95,165,0.12);
+    }
+
+    .field textarea {
+      min-height: 100px;
+      resize: vertical;
+      font-family: 'Mulish', sans-serif;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: 'Mulish', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn-primary {
+      background: #185FA5;
+      color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) { background: #0C447C; }
+    .btn-primary:active:not(:disabled) { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: #f4f4f0;
+      color: #2c2c2a;
+      border: 1px solid #ddd;
+    }
+
+    .btn-secondary:hover { background: #e8e8e0; }
+
+    .captcha-frame-wrap {
+      margin-bottom: 1.25rem;
+      border: 2px solid #eee;
+      border-radius: 8px;
+      overflow: hidden;
+      transition: border-color 0.3s;
+      background: #f9f9f9;
+    }
+
+    .captcha-frame-wrap.validated {
+      border-color: #639922;
+      box-shadow: 0 0 0 3px rgba(99, 153, 34, 0.15);
+    }
+
+    .captcha-frame {
+      width: 100%;
+      height: 540px;
+      border: none;
+      display: block;
+    }
+
+    .captcha-status {
+      padding: 10px 14px;
+      font-size: 12px;
+      font-family: 'Space Mono', monospace;
+      background: #f4f4f0;
+      border-top: 1px solid #eee;
+      color: #5F5E5A;
+    }
+
+    .captcha-status.ok {
+      background: #EAF3DE;
+      color: #3B6D11;
+      font-weight: 700;
+    }
+
+    .result {
+      padding: 14px 16px;
+      border-radius: 8px;
+      margin-top: 1rem;
+      font-size: 13px;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .result.visible { display: block; }
+
+    .result.ok {
+      background: #EAF3DE;
+      color: #173404;
+      border-left: 4px solid #639922;
+    }
+
+    .result.error {
+      background: #FCEBEB;
+      color: #A32D2D;
+      border-left: 4px solid #E24B4A;
+    }
+
+    .result code {
+      background: rgba(0,0,0,0.06);
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 11px;
+    }
+
+    .info-section {
+      margin-top: 1.5rem;
+      padding: 1.25rem;
+      background: #FFFBF0;
+      border-radius: 12px;
+      border-left: 4px solid #EF9F27;
+    }
+
+    .info-section h3 {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #633806;
+      margin: 0 0 0.5rem;
+    }
+
+    .info-section p {
+      font-size: 12px;
+      color: #555;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    .info-section code {
+      background: rgba(0,0,0,0.06);
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem 1rem;
+      color: #888;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      background: white;
+      border-top: 1px solid #e0e0e0;
+    }
+
+    .logo-link {
+  display: inline-block;
+  text-decoration: none;
+  transition: transform 0.15s;
+}
+
+.logo-link:hover {
+  transform: scale(1.03);
+}
+
+.nav-links a.active {
+  background: #185FA5;
+  color: white;
+}
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="/" class="logo-link"><h1>🛡️ CaptchaService</h1></a>
+    <p class="subtitle">Démonstration d'intégration dans un formulaire</p>
+    <nav class="nav-links">
+      <a href="/">Accueil</a>
+      <a href="/inscription.html">Inscription</a>
+      <a href="/galerie.html">Galerie</a>
+      <a href="/demo.html">Démo intégration</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="layout">
+
+      <!-- ─── PANNEAU GAUCHE : configuration ─── -->
+      <div class="panel">
+        <h2>1. Configuration</h2>
+
+        <div class="field">
+          <label for="api-key">Votre clé API (optionnel)</label>
+          <input type="text" id="api-key" placeholder="Laissez vide pour utiliser la clé démo">
+          <div class="help">
+            Vide → la clé démo du serveur est utilisée.<br>
+            Sinon → votre clé personnelle est envoyée à l'iframe via postMessage.
+            Vous pouvez la récupérer sur la <a href="/inscription.html">page d'inscription</a>.
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="captcha-type">Type de CAPTCHA</label>
+          <select id="captcha-type">
+            <option value="canvas-text">Canvas Text — caractères déformés</option>
+            <option value="math-simple">Math Simple — opération arithmétique</option>
+            <option value="couleur-image">Couleur Image — sélection visuelle</option>
+          </select>
+          <div class="help">
+            Choisissez le type de CAPTCHA à afficher dans le formulaire de droite.
+          </div>
+        </div>
+
+        <button class="btn btn-secondary" onclick="rechargerCaptcha()">
+          ↻ Recharger le CAPTCHA
+        </button>
+
+        <div class="info-section">
+          <h3>💡 Comment ça marche</h3>
+          <p>
+            En production, votre backend appelle <code>POST /api/v1/captcha/generate</code>
+            avec votre clé API. Le navigateur affiche le CAPTCHA. À la soumission du
+            formulaire, votre backend appelle <code>POST /api/v1/captcha/verify</code>
+            pour valider la réponse avant traitement.
+          </p>
+        </div>
+      </div>
+
+      <!-- ─── PANNEAU DROITE : formulaire avec captcha ─── -->
+      <div class="panel">
+        <h2>2. Formulaire de contact</h2>
+
+        <div class="field">
+          <label for="nom">Nom</label>
+          <input type="text" id="nom" placeholder="Marie Dupont">
+        </div>
+
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="marie@exemple.fr">
+        </div>
+
+        <div class="field">
+          <label for="message">Message</label>
+          <textarea id="message" placeholder="Votre message..."></textarea>
+        </div>
+
+        <!-- ─── Le CAPTCHA intégré (iframe) ─── -->
+        <div class="captcha-frame-wrap" id="captcha-wrap">
+          <iframe class="captcha-frame" id="captcha-frame" src=""></iframe>
+          <div class="captcha-status" id="captcha-status">
+            ⏳ Résolvez le CAPTCHA pour activer l'envoi
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="submit-btn" onclick="envoyerFormulaire()" disabled>
+          Envoyer le message
+        </button>
+
+        <div class="result" id="result"></div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    CaptchaService — Démo d'intégration
+  </footer>
+
+  <script>
+    // ─────────────────────────────────────────────────────────
+    // ÉTAT GLOBAL
+    // ─────────────────────────────────────────────────────────
+    // captchaValidated : true quand l'iframe nous a notifié que
+    //   le CAPTCHA a été résolu correctement par l'utilisateur
+    // lastCaptchaId : l'UUID de la session validée
+    let captchaValidated = false
+    let lastCaptchaId = null
+
+    // ─────────────────────────────────────────────────────────
+    // CHARGE UN NOUVEAU CAPTCHA DANS L'IFRAME
+    // ─────────────────────────────────────────────────────────
+    function rechargerCaptcha() {
+      const type = document.getElementById('captcha-type').value
+      const iframe = document.getElementById('captcha-frame')
+
+      // Réinitialise l'état de validation
+      captchaValidated = false
+      lastCaptchaId = null
+      document.getElementById('submit-btn').disabled = true
+      document.getElementById('captcha-wrap').classList.remove('validated')
+
+      const status = document.getElementById('captcha-status')
+      status.textContent = '⏳ Résolvez le CAPTCHA pour activer l\'envoi'
+      status.classList.remove('ok')
+
+      document.getElementById('result').classList.remove('visible')
+
+      // Charge l'iframe avec la route d'injection du serveur
+      // → le serveur remplace {{API_KEY}} par la clé démo dans render.html
+      iframe.src = `/captchas-ui/${type}/render.html`
+
+      // Quand l'iframe a fini de charger, on lui envoie la clé custom si renseignée
+      iframe.onload = () => {
+        const customKey = document.getElementById('api-key').value.trim()
+        if (customKey) {
+          // postMessage : API web standard pour communiquer entre fenêtres
+          // Le 2e arg est le domaine cible (sécurité contre l'envoi à un autre site)
+          iframe.contentWindow.postMessage(
+            { type: 'SET_API_KEY', apiKey: customKey },
+            window.location.origin
+          )
+        }
+      }
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // ÉCOUTE LES MESSAGES DE L'IFRAME
+    // ─────────────────────────────────────────────────────────
+    // Quand le CAPTCHA est résolu côté iframe, elle nous notifie
+    // via postMessage. On active alors le bouton d'envoi.
+    window.addEventListener('message', (event) => {
+      // Sécurité : on n'accepte que les messages venant de notre domaine
+      if (event.origin !== window.location.origin) return
+
+      if (event.data?.type === 'CAPTCHA_VALIDATED') {
+        captchaValidated = true
+        lastCaptchaId = event.data.captcha_id
+
+        // Active le bouton d'envoi
+        document.getElementById('submit-btn').disabled = false
+
+        // Mise à jour visuelle
+        document.getElementById('captcha-wrap').classList.add('validated')
+        const status = document.getElementById('captcha-status')
+        status.textContent = '✓ CAPTCHA résolu — vous pouvez envoyer le message'
+        status.classList.add('ok')
+      }
+    })
+
+    // ─────────────────────────────────────────────────────────
+    // SOUMISSION DU FORMULAIRE
+    // ─────────────────────────────────────────────────────────
+    // Dans une vraie application, ici on enverrait les données du
+    // formulaire + le captcha_id au backend, qui referait un /verify
+    // pour confirmation. Pour la démo, on affiche un message de succès.
+    function envoyerFormulaire() {
+      const nom     = document.getElementById('nom').value.trim()
+      const email   = document.getElementById('email').value.trim()
+      const message = document.getElementById('message').value.trim()
+      const result  = document.getElementById('result')
+
+      // Validation des champs
+      if (!nom || !email || !message) {
+        result.textContent = '❌ Veuillez remplir tous les champs du formulaire'
+        result.className = 'result error visible'
+        return
+      }
+
+      if (!captchaValidated) {
+        result.textContent = '❌ Veuillez d\'abord résoudre le CAPTCHA'
+        result.className = 'result error visible'
+        return
+      }
+
+      // ✅ Tout est bon : simulation d'envoi réussi
+      result.innerHTML = `
+        ✅ <strong>Message envoyé avec succès !</strong><br>
+        Session CAPTCHA validée : <code>${lastCaptchaId.substring(0, 13)}...</code><br>
+        <small>En production, votre backend traiterait le message après vérification serveur.</small>
+      `
+      result.className = 'result ok visible'
+
+      // Reset après 3 secondes
+      setTimeout(() => {
+        document.getElementById('nom').value = ''
+        document.getElementById('email').value = ''
+        document.getElementById('message').value = ''
+        rechargerCaptcha()
+      }, 3000)
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // CHANGEMENTS QUI RECHARGENT L'IFRAME
+    // ─────────────────────────────────────────────────────────
+    document.getElementById('captcha-type').addEventListener('change', rechargerCaptcha)
+    document.getElementById('api-key').addEventListener('change', rechargerCaptcha)
+
+    // Au démarrage : charge le CAPTCHA par défaut
+    rechargerCaptcha()
+  </script>
+
+</body>
+</html>

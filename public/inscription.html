@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Inscription — CaptchaService</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Aclonica&family=Mulish:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap');
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Mulish', sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #f5f7fa 0%, #e8edf5 100%);
+      color: #000000;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ─── Header ─────────────────────────────────────── */
+    header {
+      text-align: center;
+      padding: 2rem 1rem 1.5rem;
+      background: white;
+      border-bottom: 1px solid #e0e0e0;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+    }
+
+    header h1 {
+      font-family: 'Aclonica', sans-serif;
+      font-size: 32px;
+      font-weight: 400;
+      margin: 0 0 0.25rem;
+      color: #185FA5;
+      letter-spacing: -0.01em;
+    }
+
+    header .subtitle {
+      font-size: 13px;
+      color: #383737;
+    }
+
+    .nav-links {
+      margin-top: 1rem;
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #185FA5;
+      text-decoration: none;
+      padding: 6px 14px;
+      border: 1px solid #185FA5;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-links a:hover { background: #185FA5; color: white; }
+
+    /* ─── Container principal ────────────────────────── */
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 2.5rem;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+      border: 1px solid #eee;
+    }
+
+    .card h2 {
+      font-family: 'Aclonica', sans-serif;
+      font-size: 24px;
+      font-weight: 400;
+      margin: 0 0 0.25rem;
+      text-align: center;
+      color: #185FA5;
+    }
+
+    .card .lead {
+      text-align: center;
+      color: #000000;
+      font-size: 14px;
+      font-weight:200;
+      margin-bottom: 1.75rem;
+    }
+
+    /* ─── Toggle entre inscription/connexion ──────────── */
+    .toggle-row {
+      display: flex;
+      background: #f4f4f0;
+      border-radius: 8px;
+      padding: 4px;
+      margin-bottom: 1.5rem;
+    }
+
+    .toggle-btn {
+      flex: 1;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      color: #888;
+      font-family: 'Mulish', sans-serif;
+    }
+
+    .toggle-btn.active {
+      background: white;
+      color: #185FA5;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+
+    /* ─── Formulaire ─────────────────────────────────── */
+    .field {
+      margin-bottom: 1.25rem;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #5F5E5A;
+      margin-bottom: 0.4rem;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-family: 'Mulish', sans-serif;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .field input:focus {
+      border-color: #185FA5;
+      box-shadow: 0 0 0 3px rgba(24,95,165,0.12);
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: 'Mulish', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: #185FA5;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn-submit:hover:not(:disabled) { background: #0C447C; }
+    .btn-submit:active:not(:disabled) { transform: scale(0.98); }
+    .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ─── Messages d'erreur ─────────────────────────── */
+    .error-msg {
+      background: #FCEBEB;
+      color: #A32D2D;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-bottom: 1rem;
+      border-left: 3px solid #E24B4A;
+      display: none;
+    }
+
+    .error-msg.visible { display: block; }
+
+    /* ─── Zone de succès (clé API) ───────────────────── */
+    .success-zone {
+      display: none;
+    }
+
+    .success-zone.visible { display: block; }
+
+    .success-banner {
+      background: #EAF3DE;
+      color: #173404;
+      padding: 1rem;
+      border-radius: 8px;
+      text-align: center;
+      margin-bottom: 1.5rem;
+      border-left: 4px solid #639922;
+    }
+
+    .success-banner .check {
+      font-size: 32px;
+      margin-bottom: 0.5rem;
+    }
+
+    .success-banner .title {
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 0.25rem;
+    }
+
+    .success-banner .text {
+      font-size: 12px;
+      color: #3B6D11;
+    }
+
+    .api-key-box {
+      background: #2c2c2a;
+      color: #f4f4f0;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      word-break: break-all;
+      line-height: 1.6;
+      position: relative;
+    }
+
+    .api-key-label {
+      font-family: 'Mulish', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #888;
+      margin-bottom: 0.5rem;
+    }
+
+    .copy-btn {
+      width: 100%;
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: 'Mulish', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: #639922;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .copy-btn:hover { background: #3B6D11; }
+    .copy-btn.copied { background: #185FA5; }
+
+    .warning-box {
+      background: #FAEEDA;
+      color: #633806;
+      padding: 12px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      margin-top: 1.25rem;
+      line-height: 1.5;
+      border-left: 3px solid #EF9F27;
+    }
+
+    .warning-box strong { display: block; margin-bottom: 4px; }
+
+    .next-steps {
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid #eee;
+      font-size: 13px;
+      color: #555;
+      line-height: 1.6;
+    }
+
+    .next-steps a {
+      color: #185FA5;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .next-steps a:hover { text-decoration: underline; }
+
+    /* ─── Footer ─────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 1.5rem 1rem;
+      color: #111010;
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      font-weight:200;
+      background: white;
+      border-top: 1px solid #e0e0e0;
+    }
+
+    .logo-link {
+  display: inline-block;
+  text-decoration: none;
+  transition: transform 0.15s;
+}
+
+.logo-link:hover {
+  transform: scale(1.03);
+}
+
+.nav-links a.active {
+  background: #185FA5;
+  color: white;
+}
+  </style>
+</head>
+<body>
+
+  <header>
+   <a href="/" class="logo-link"><h1>🛡️ CaptchaService</h1></a>
+    <p class="subtitle">Service SaaS de génération de CAPTCHA</p>
+    <nav class="nav-links">
+     <a href="/">Accueil</a>
+      <a href="/galerie.html">Galerie</a>
+      <a href="/demo.html">Démo intégration</a>
+      <a href="/inscription.html">Inscription</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="card">
+
+      <!-- ÉCRAN 1 : Formulaire (visible par défaut) -->
+      <div id="form-zone">
+        <h2>Bienvenue</h2>
+        <p class="lead">Créez un compte ou connectez-vous pour récupérer votre clé API</p>
+
+        <!-- Toggle inscription/connexion -->
+        <div class="toggle-row">
+          <button type="button" class="toggle-btn active" id="btn-register" onclick="switchMode('register')">
+            Inscription
+          </button>
+          <button type="button" class="toggle-btn" id="btn-login" onclick="switchMode('login')">
+            Connexion
+          </button>
+        </div>
+
+        <!-- Message d'erreur (caché par défaut) -->
+        <div class="error-msg" id="error-msg"></div>
+
+        <!-- Formulaire -->
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="vous@exemple.fr" autocomplete="email">
+        </div>
+
+        <div class="field">
+          <label for="password">Mot de passe</label>
+          <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+        </div>
+
+        <button type="button" class="btn-submit" id="submit-btn" onclick="soumettre()">
+          Créer mon compte
+        </button>
+      </div>
+
+      <!-- ÉCRAN 2 : Succès avec clé API (caché par défaut) -->
+      <div class="success-zone" id="success-zone">
+        <div class="success-banner">
+          <div class="check">✓</div>
+          <div class="title" id="success-title">Compte créé avec succès</div>
+          <div class="text">Voici votre clé API personnelle</div>
+        </div>
+
+        <div class="api-key-label">Votre clé API</div>
+        <div class="api-key-box" id="api-key-box">...</div>
+
+        <button type="button" class="copy-btn" id="copy-btn" onclick="copierCle()">
+          📋 Copier la clé
+        </button>
+
+        <div class="warning-box">
+          <strong>⚠️ Conservez cette clé en lieu sûr</strong>
+          Cette clé identifie votre compte auprès de notre API. En production, stockez-la
+          dans un fichier <code>.env</code> côté serveur — jamais dans le code source visible
+          par le navigateur.
+        </div>
+
+        <div class="next-steps">
+          Prochaine étape : <a href="/demo.html">essayer la démo d'intégration</a>
+          ou consultez la <a href="/galerie.html">galerie des CAPTCHA</a>.
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    CaptchaService — Projet pédagogique 2026
+  </footer>
+
+  <script>
+    // ─────────────────────────────────────────────────────────
+    // ÉTAT : mode courant (inscription ou connexion)
+    // ─────────────────────────────────────────────────────────
+    let mode = 'register' // 'register' ou 'login'
+
+    // ─────────────────────────────────────────────────────────
+    // Bascule entre inscription et connexion
+    // ─────────────────────────────────────────────────────────
+    function switchMode(newMode) {
+      mode = newMode
+
+      // Met à jour les boutons toggle
+      document.getElementById('btn-register').classList.toggle('active', mode === 'register')
+      document.getElementById('btn-login').classList.toggle('active', mode === 'login')
+
+      // Met à jour le bouton submit
+      const submitBtn = document.getElementById('submit-btn')
+      submitBtn.textContent = mode === 'register' ? 'Créer mon compte' : 'Se connecter'
+
+      // Cache l'erreur si visible
+      document.getElementById('error-msg').classList.remove('visible')
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // Affiche un message d'erreur dans la zone dédiée
+    // ─────────────────────────────────────────────────────────
+    function afficherErreur(message) {
+      const errorMsg = document.getElementById('error-msg')
+      errorMsg.textContent = message
+      errorMsg.classList.add('visible')
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // Soumet le formulaire (inscription OU connexion)
+    // ─────────────────────────────────────────────────────────
+    async function soumettre() {
+      const email    = document.getElementById('email').value.trim()
+      const password = document.getElementById('password').value
+      const submitBtn = document.getElementById('submit-btn')
+
+      // Validation côté client
+      if (!email || !password) {
+        afficherErreur('Veuillez remplir tous les champs')
+        return
+      }
+
+      // Désactive le bouton pendant la requête
+      submitBtn.disabled = true
+      submitBtn.textContent = 'Patientez...'
+
+      // Détermine l'endpoint selon le mode
+      const endpoint = mode === 'register'
+        ? '/api/v1/auth/register'
+        : '/api/v1/auth/login'
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        })
+
+        const data = await res.json()
+
+        if (!res.ok) {
+          // Gestion des codes d'erreur spécifiques
+          // 400 = champs manquants, 401 = identifiants invalides, 409 = email déjà utilisé
+          afficherErreur(data.error || 'Une erreur est survenue')
+          return
+        }
+
+        // ✅ Succès : on affiche la clé API
+        afficherCle(data.api_key)
+
+      } catch (err) {
+        afficherErreur('Impossible de joindre le serveur')
+        console.error(err)
+
+      } finally {
+        // Réactive le bouton dans tous les cas (sauf si on a basculé en mode succès)
+        submitBtn.disabled = false
+        submitBtn.textContent = mode === 'register' ? 'Créer mon compte' : 'Se connecter'
+      }
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // Bascule sur l'écran de succès et affiche la clé
+    // ─────────────────────────────────────────────────────────
+    function afficherCle(apiKey) {
+      document.getElementById('form-zone').style.display = 'none'
+      document.getElementById('success-zone').classList.add('visible')
+
+      document.getElementById('api-key-box').textContent = apiKey
+
+      // Adapte le titre selon le mode
+      document.getElementById('success-title').textContent =
+        mode === 'register' ? 'Compte créé avec succès' : 'Connexion réussie'
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // Copie la clé dans le presse-papiers
+    // ─────────────────────────────────────────────────────────
+    async function copierCle() {
+      const apiKey = document.getElementById('api-key-box').textContent
+      const btn = document.getElementById('copy-btn')
+
+      try {
+        await navigator.clipboard.writeText(apiKey)
+        btn.textContent = '✓ Copié dans le presse-papiers'
+        btn.classList.add('copied')
+
+        // Revient à l'état normal au bout de 2 secondes
+        setTimeout(() => {
+          btn.textContent = '📋 Copier la clé'
+          btn.classList.remove('copied')
+        }, 2000)
+
+      } catch (err) {
+        // Fallback si l'API Clipboard n'est pas dispo (vieux navigateurs)
+        const range = document.createRange()
+        range.selectNode(document.getElementById('api-key-box'))
+        window.getSelection().removeAllRanges()
+        window.getSelection().addRange(range)
+        btn.textContent = 'Sélectionnée, faites Ctrl+C'
+      }
+    }
+
+    // Validation avec la touche Entrée
+    document.getElementById('password').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') soumettre()
+    })
+    document.getElementById('email').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') document.getElementById('password').focus()
+    })
+  </script>
+
+</body>
+</html>

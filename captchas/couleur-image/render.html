@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Captcha Couleurs</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      background: #f5f7fa;
+    }
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 2rem;
+      width: 360px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    h2 { margin: 0 0 1rem 0; font-size: 16px; text-transform: uppercase; }
+    .instruction {
+      background: #FFF8DC;
+      padding: 0.75rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      font-size: 14px;
+    }
+    .instruction strong { font-size: 18px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 1rem;
+    }
+    .carre {
+      aspect-ratio: 1;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      border: 4px solid transparent;
+    }
+    .carre:hover { transform: scale(1.05); }
+    .carre.selected {
+      border-color: #333;
+      box-shadow: 0 0 0 4px rgba(0,0,0,0.1);
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: bold;
+      text-transform: uppercase;
+      background: #185FA5;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover { background: #0C447C; }
+    .msg { margin-top: 1rem; min-height: 20px; }
+    .ok { color: #3B6D11; }
+    .err { color: #A32D2D; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>🎨 Sélection de couleurs</h2>
+    <div class="instruction">
+      Clique sur tous les carrés <strong id="cible">...</strong>
+    </div>
+    <div class="grid" id="grid"></div>
+    <button onclick="valider()">Valider</button>
+    <p class="msg" id="msg"></p>
+  </div>
+
+
+  <script>
+  // ─── Configuration ───
+  const API_KEY = "{{API_KEY}}"
+  const API_BASE = "http://localhost:3000/api/v1/captcha"
+
+  // ─── Override clé API depuis le parent (demo.html) ───
+  let API_KEY_OVERRIDE = null
+
+  window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin) return
+    if (event.data?.type === 'SET_API_KEY') {
+      API_KEY_OVERRIDE = event.data.apiKey
+      charger()
+    }
+  })
+
+  function getApiKey() {
+    return API_KEY_OVERRIDE || API_KEY
+  }
+
+  function notifyParent(type, data = {}) {
+    if (window.parent !== window) {
+      window.parent.postMessage({ type, ...data }, window.location.origin)
+    }
+  }
+
+  let captchaId = null
+  let selection = new Set()
+
+  async function charger() {
+    selection.clear()
+    const res = await fetch(`${API_BASE}/generate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${getApiKey()}`
+      },
+      body: JSON.stringify({ type: "couleur-image" })
+    })
+    const data = await res.json()
+    captchaId = data.captcha_id
+    document.getElementById("cible").textContent = data.payload.cible.toUpperCase() + "S"
+    const grid = document.getElementById("grid")
+    grid.innerHTML = ""
+    data.payload.carres.forEach((c, i) => {
+      const div = document.createElement("div")
+      div.className = "carre"
+      div.style.background = c.hex
+      div.dataset.id = c.id
+      div.onclick = () => {
+        if (selection.has(c.id)) {
+          selection.delete(c.id)
+          div.classList.remove("selected")
+        } else {
+          selection.add(c.id)
+          div.classList.add("selected")
+        }
+      }
+      grid.appendChild(div)
+    })
+  }
+
+  async function valider() {
+    const msg = document.getElementById("msg")
+    const ids = Array.from(selection).sort((a, b) => a - b).join(',')
+    const res = await fetch(`${API_BASE}/verify`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${getApiKey()}`
+      },
+      body: JSON.stringify({ captcha_id: captchaId, answer: ids })
+    })
+    const data = await res.json()
+    if (data.success) {
+      // ─── Notifie le parent ───
+      notifyParent('CAPTCHA_VALIDATED', { captcha_id: captchaId })
+
+      msg.textContent = "✓ Bravo, tu n'es pas un robot !"
+      msg.className = "msg ok"
+      setTimeout(() => { msg.textContent = ""; charger() }, 2000)
+    } else {
+      msg.textContent = "✗ Sélection incorrecte, essaie encore"
+      msg.className = "msg err"
+      setTimeout(charger, 1500)
+    }
+  }
+
+  charger()
+</script>

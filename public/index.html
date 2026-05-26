@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>CaptchaService — API SaaS de génération de CAPTCHA</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Aclonica&family=Mulish:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap');
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Mulish', sans-serif;
+      margin: 0;
+      color: #2c2c2a;
+      background: white;
+    }
+
+    /* ─── HERO SECTION ──────────────────────────────────── */
+    .hero {
+      background: linear-gradient(135deg, #185FA5 0%, #0C447C 100%);
+      color: white;
+      padding: 4rem 1rem 5rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-image:
+        radial-gradient(circle at 20% 30%, rgba(255,255,255,0.08) 0%, transparent 40%),
+        radial-gradient(circle at 80% 70%, rgba(255,255,255,0.08) 0%, transparent 40%);
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: relative;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: rgba(255,255,255,0.15);
+      padding: 6px 14px;
+      border-radius: 100px;
+      margin-bottom: 1.5rem;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .hero h1 {
+      font-family: 'Aclonica', sans-serif;
+      font-size: 56px;
+      font-weight: 400;
+      margin: 0 0 1rem;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    @media (max-width: 600px) {
+      .hero h1 { font-size: 38px; }
+    }
+
+    .hero .tagline {
+      font-size: 18px;
+      max-width: 600px;
+      margin: 0 auto 2.5rem;
+      line-height: 1.5;
+      opacity: 0.92;
+    }
+
+    .hero-cta {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 14px 28px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: 'Mulish', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      text-decoration: none;
+      border-radius: 8px;
+      transition: transform 0.15s, box-shadow 0.15s;
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-primary {
+      background: white;
+      color: #185FA5;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: white;
+      border: 2px solid rgba(255,255,255,0.5);
+    }
+
+    .btn-outline:hover {
+      border-color: white;
+      background: rgba(255,255,255,0.1);
+    }
+
+    /* ─── SECTION FEATURES ──────────────────────────── */
+    section {
+      padding: 4rem 1rem;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .section-title {
+      font-family: 'Aclonica', sans-serif;
+      font-size: 36px;
+      font-weight: 400;
+      text-align: center;
+      margin: 0 0 0.75rem;
+      color: #185FA5;
+    }
+
+    .section-subtitle {
+      text-align: center;
+      font-size: 15px;
+      color: #888;
+      max-width: 600px;
+      margin: 0 auto 3rem;
+      line-height: 1.5;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .feature-card {
+      background: #f9f9f7;
+      border-radius: 16px;
+      padding: 2rem;
+      border: 1px solid #eee;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+    }
+
+    .feature-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: #E6F1FB;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      margin-bottom: 1rem;
+    }
+
+    .feature-card h3 {
+      font-size: 16px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 0 0 0.5rem;
+      color: #185FA5;
+    }
+
+    .feature-card p {
+      font-size: 14px;
+      color: #555;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    /* ─── SECTION COMMENT ÇA MARCHE ──────────────────── */
+    .how-it-works {
+      background: #f5f7fa;
+    }
+
+    .steps-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 2rem;
+      margin-top: 2rem;
+    }
+
+    .step {
+      text-align: center;
+      position: relative;
+    }
+
+    .step-number {
+      font-family: 'Aclonica', sans-serif;
+      font-size: 48px;
+      color: #185FA5;
+      opacity: 0.25;
+      line-height: 1;
+      margin-bottom: 0.5rem;
+    }
+
+    .step h3 {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #185FA5;
+      margin: 0 0 0.5rem;
+    }
+
+    .step p {
+      font-size: 13px;
+      color: #555;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    /* ─── SECTION CODE EXAMPLE ──────────────────────── */
+    .code-example {
+      background: white;
+    }
+
+    .code-wrap {
+      max-width: 800px;
+      margin: 2rem auto 0;
+      background: #2c2c2a;
+      border-radius: 12px;
+      padding: 1.5rem 2rem;
+      overflow-x: auto;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+    }
+
+    .code-wrap pre {
+      margin: 0;
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #f4f4f0;
+      white-space: pre;
+    }
+
+    .code-wrap .keyword { color: #FAB75E; }
+    .code-wrap .string  { color: #A3D977; }
+    .code-wrap .comment { color: #888; }
+    .code-wrap .method  { color: #79C8E5; }
+
+    /* ─── SECTION CTA FINAL ─────────────────────────── */
+    .cta-final {
+      background: linear-gradient(135deg, #185FA5 0%, #0C447C 100%);
+      color: white;
+      text-align: center;
+    }
+
+    .cta-final h2 {
+      font-family: 'Aclonica', sans-serif;
+      font-size: 36px;
+      font-weight: 400;
+      margin: 0 0 0.75rem;
+      color: white;
+    }
+
+    .cta-final p {
+      font-size: 16px;
+      opacity: 0.9;
+      margin: 0 0 2rem;
+    }
+
+    /* ─── FOOTER ─────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 2rem 1rem;
+      background: #2c2c2a;
+      color: #888;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+    }
+
+    footer a {
+      color: #79C8E5;
+      text-decoration: none;
+      margin: 0 0.5rem;
+    }
+
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  <!-- ─── HERO ─── -->
+  <section class="hero">
+    <div class="hero-content">
+      <span class="hero-badge">🛡️ API REST · Node.js · MySQL</span>
+      <h1>🛡️ CaptchaService</h1>
+      <p class="tagline">
+        Protégez vos formulaires contre les bots en quelques lignes de code.
+        Service SaaS de génération de CAPTCHA inspiré de reCAPTCHA.
+      </p>
+      <div class="hero-cta">
+        <a href="/inscription.html" class="btn btn-primary">Commencer gratuitement</a>
+        <a href="/galerie.html" class="btn btn-outline">Voir la galerie</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── FEATURES ─── -->
+  <section>
+    <div class="container">
+      <h2 class="section-title">Pourquoi nous choisir ?</h2>
+      <p class="section-subtitle">
+        Une API simple, des CAPTCHA modernes, et une intégration en moins de 5 minutes.
+      </p>
+
+      <div class="features-grid">
+
+        <div class="feature-card">
+          <div class="feature-icon">⚡</div>
+          <h3>Intégration rapide</h3>
+          <p>
+            Deux appels HTTP suffisent : un pour générer le CAPTCHA, un pour
+            vérifier la réponse. Aucune dépendance, aucune configuration complexe.
+          </p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">🎨</div>
+          <h3>Plusieurs types de CAPTCHA</h3>
+          <p>
+            Canvas texte déformé, calcul mathématique, sélection visuelle de couleurs…
+            Choisissez le type adapté à votre cas d'usage.
+          </p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">🔐</div>
+          <h3>Sécurité moderne</h3>
+          <p>
+            Clés API à 256 bits d'entropie, sessions à usage unique avec UUID,
+            protection anti-rejeu, expiration automatique en 2 minutes.
+          </p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">🧩</div>
+          <h3>Architecture par plugins</h3>
+          <p>
+            Chaque type de CAPTCHA est un plugin indépendant. Ajoutez le vôtre
+            en créant simplement un nouveau dossier — aucun changement de serveur.
+          </p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">📐</div>
+          <h3>API REST standard</h3>
+          <p>
+            Respect strict des conventions REST : verbes HTTP, codes de statut,
+            authentification Bearer Token conforme à la RFC 6750.
+          </p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">🚀</div>
+          <h3>Performances optimisées</h3>
+          <p>
+            Pool de connexions MySQL, génération à la demande, requêtes paramétrées
+            pour la protection contre les injections SQL.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── COMMENT ÇA MARCHE ─── -->
+  <section class="how-it-works">
+    <div class="container">
+      <h2 class="section-title">Comment ça marche ?</h2>
+      <p class="section-subtitle">
+        Quatre étapes pour intégrer notre service à votre application.
+      </p>
+
+      <div class="steps-list">
+
+        <div class="step">
+          <div class="step-number">01</div>
+          <h3>Inscrivez-vous</h3>
+          <p>
+            Créez votre compte et récupérez instantanément votre clé API personnelle
+            de 64 caractères.
+          </p>
+        </div>
+
+        <div class="step">
+          <div class="step-number">02</div>
+          <h3>Générez un CAPTCHA</h3>
+          <p>
+            Appelez <code>POST /api/v1/captcha/generate</code> avec votre clé API
+            et le type souhaité.
+          </p>
+        </div>
+
+        <div class="step">
+          <div class="step-number">03</div>
+          <h3>Affichez-le</h3>
+          <p>
+            Le serveur renvoie un payload prêt à afficher : caractères, image,
+            opération mathématique…
+          </p>
+        </div>
+
+        <div class="step">
+          <div class="step-number">04</div>
+          <h3>Vérifiez la réponse</h3>
+          <p>
+            Appelez <code>POST /api/v1/captcha/verify</code> avec la réponse
+            utilisateur. Le serveur confirme.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── EXEMPLE DE CODE ─── -->
+  <section class="code-example">
+    <div class="container">
+      <h2 class="section-title">Exemple d'intégration</h2>
+      <p class="section-subtitle">
+        Voici à quoi ressemble un appel à notre API depuis votre backend.
+      </p>
+
+      <div class="code-wrap">
+<pre><span class="comment">// 1. Générer un nouveau CAPTCHA</span>
+<span class="keyword">const</span> response = <span class="keyword">await</span> <span class="method">fetch</span>(<span class="string">'/api/v1/captcha/generate'</span>, {
+  method: <span class="string">'POST'</span>,
+  headers: {
+    <span class="string">'Authorization'</span>: <span class="string">'Bearer VOTRE_CLE_API'</span>,
+    <span class="string">'Content-Type'</span>: <span class="string">'application/json'</span>
+  },
+  body: <span class="method">JSON</span>.<span class="method">stringify</span>({ type: <span class="string">'canvas-text'</span> })
+})
+
+<span class="keyword">const</span> { captcha_id, payload } = <span class="keyword">await</span> response.<span class="method">json</span>()
+
+<span class="comment">// 2. Plus tard, vérifier la réponse de l'utilisateur</span>
+<span class="keyword">const</span> verify = <span class="keyword">await</span> <span class="method">fetch</span>(<span class="string">'/api/v1/captcha/verify'</span>, {
+  method: <span class="string">'POST'</span>,
+  headers: {
+    <span class="string">'Authorization'</span>: <span class="string">'Bearer VOTRE_CLE_API'</span>,
+    <span class="string">'Content-Type'</span>: <span class="string">'application/json'</span>
+  },
+  body: <span class="method">JSON</span>.<span class="method">stringify</span>({ captcha_id, answer: <span class="string">'X7K9'</span> })
+})
+
+<span class="keyword">const</span> { success } = <span class="keyword">await</span> verify.<span class="method">json</span>()
+<span class="comment">// → success: true si la réponse est correcte</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── CTA FINAL ─── -->
+  <section class="cta-final">
+    <div class="container">
+      <h2>Prêt à commencer ?</h2>
+      <p>Créez votre compte en moins de 30 secondes.</p>
+      <a href="/inscription.html" class="btn btn-primary">Récupérer ma clé API</a>
+    </div>
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer>
+    CaptchaService · Projet pédagogique 2026 ·
+    <a href="/inscription.html">Inscription</a> ·
+    <a href="/galerie.html">Galerie</a> ·
+    <a href="/demo.html">Démo intégration</a>
+  </footer>
+
+</body>
+</html>
+
+
+
+
+

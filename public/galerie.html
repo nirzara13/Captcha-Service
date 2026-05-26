@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Galerie des CAPTCHA — CaptchaService</title>
+  <style>
+    /* En haut du CSS */
+@import url('https://fonts.googleapis.com/css2?family=Aclonica&family=Mulish:wght@400;500;700&display=swap'); /* Police Mullish */
+    @import url('https://fonts.googleapis.com/css2?family=Aclonica&display=swap'); /* Police Aclonica */
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Mulish', sans-serif;
+      margin: 0;
+      background: linear-gradient(180deg, #f5f7fa 0%, #e8edf5 100%);
+      min-height: 100vh;
+      color: #2c2c2a;
+    }
+
+    /* ─── Header ───────────────────────────────────── */
+    header {
+      text-align: center;
+      padding: 3rem 1rem 2rem;
+      background: white;
+      border-bottom: 1px solid #e0e0e0;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+    }
+
+    header h1 {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.5rem;
+      color: #185FA5;
+    }
+
+    header .subtitle {
+      font-family:'Mulish', sans-serif;
+      font-size: 14px;
+      color: #000000;
+      max-width: 600px;
+      margin: 0 auto;
+      line-height: 1.8;
+    }
+
+    .nav-links {
+      margin-top: 1.5rem;
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #185FA5;
+      text-decoration: none;
+      padding: 8px 16px;
+      border: 1px solid #185FA5;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-links a:hover {
+      background: #185FA5;
+      color: white;
+    }
+
+    /* ─── Grille de captchas ──────────────────────────── */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #5F5E5A;
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+
+    #loading, #empty, #error {
+      text-align: center;
+      padding: 3rem;
+      color: #888;
+      font-family: 'Mulish', sans-serif;
+    }
+
+    #error { color: #A32D2D; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .captcha-card {
+      background: white;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+      transition: transform 0.2s, box-shadow 0.2s;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .captcha-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    }
+
+    .card-preview {
+      width: 100%;
+      height: 460px;
+      border: none;
+      background: #f9f9f9;
+      display: block;
+    }
+
+    .card-body {
+      padding: 1.25rem 1.5rem;
+      border-top: 1px solid #eee;
+    }
+
+    .card-body h3 {
+      margin: 0 0 0.5rem;
+      font-size: 16px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #185FA5;
+    }
+
+    .card-body .author {
+      font-family: 'Mulish', sans-serif;
+      font-size: 11px;
+      color: #888;
+      margin-bottom: 0.75rem;
+    }
+
+    .card-body .description {
+      font-size: 13px;
+      color: #555;
+      line-height: 1.5;
+      margin-bottom: 1rem;
+    }
+
+    .integration {
+      background: #f4f4f0;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-family: 'Mulish', sans-serif;
+      font-size: 11px;
+      color: #444;
+      overflow-x: auto;
+      white-space: nowrap;
+      border-left: 3px solid #185FA5;
+    }
+
+    /* ─── Footer ───────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: #888;
+      font-family: 'Mulish', sans-serif;
+      font-size: 12px;
+      border-top: 1px solid #e0e0e0;
+      margin-top: 3rem;
+      background: white;
+    }
+
+
+    .logo-link {
+  display: inline-block;
+  text-decoration: none;
+  transition: transform 0.15s;
+}
+
+.logo-link:hover {
+  transform: scale(1.03);
+}
+
+.nav-links a.active {
+  background: #185FA5;
+  color: white;
+}
+  </style>
+</head>
+<body>
+
+  <header>
+    
+    <a href="/" class="logo-link"><h1>🛡️ CaptchaService</h1></a>
+    <p class="subtitle">
+      Service SaaS de génération de CAPTCHA<br>
+      Protégez vos formulaires contre les bots en quelques lignes de code
+    </p>
+    <nav class="nav-links">
+      <a href="/">Accueil</a>
+      <a href="/inscription.html">Inscription</a>
+      <a href="/demo.html">Démo intégration</a>
+      <a href="/galerie.html">Galerie</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2 class="section-title">Tous nos types de CAPTCHA</h2>
+
+    <div id="loading">Chargement de la galerie...</div>
+    <div id="error" style="display:none">Impossible de charger la galerie</div>
+    <div id="empty" style="display:none">Aucun CAPTCHA disponible pour le moment</div>
+
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <footer>
+    CaptchaService — Projet pédagogique 2026
+  </footer>
+
+  <script>
+    // ─────────────────────────────────────────────────────────
+    // RÉCUPÉRATION DE LA LISTE DES CAPTCHA DEPUIS L'API
+    // ─────────────────────────────────────────────────────────
+    // Route publique GET /captchas (pas besoin de clé API)
+    // Renvoie tous les CAPTCHA présents dans la table captchas
+    async function chargerGalerie() {
+      const loading = document.getElementById("loading")
+      const error   = document.getElementById("error")
+      const empty   = document.getElementById("empty")
+      const grid    = document.getElementById("grid")
+
+      try {
+        const res = await fetch("/captchas")
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`)
+        }
+
+        const captchas = await res.json()
+
+        loading.style.display = "none"
+
+        if (captchas.length === 0) {
+          empty.style.display = "block"
+          return
+        }
+
+        // Pour chaque captcha, on crée une carte
+        captchas.forEach(c => {
+          const card = creerCarte(c)
+          grid.appendChild(card)
+        })
+
+      } catch (err) {
+        loading.style.display = "none"
+        error.style.display = "block"
+        console.error(err)
+      }
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // CRÉATION D'UNE CARTE CAPTCHA
+    // ─────────────────────────────────────────────────────────
+    // - iframe : charge la page render.html via la route d'injection
+    //   du serveur (clé API démo injectée automatiquement)
+    // - metadata : nom, auteur, description depuis la BDD
+    // - intégration : snippet de code copiable
+    function creerCarte(captcha) {
+      const card = document.createElement("div")
+      card.className = "captcha-card"
+
+      // L'iframe pointe vers la route /captchas-ui/:type/render.html
+      // qui injecte la clé démo (DEMO_API_KEY du .env) à la volée
+      const iframeUrl = `/captchas-ui/${captcha.fichier}/render.html`
+
+      // Texte d'intégration à afficher (code snippet)
+      const snippet = `fetch('/api/v1/captcha/generate', {
+  headers: { 'Authorization': 'Bearer ' + API_KEY },
+  body: JSON.stringify({ type: '${captcha.fichier}' })
+})`
+
+      card.innerHTML = `
+        <iframe class="card-preview" src="${iframeUrl}" loading="lazy"></iframe>
+        <div class="card-body">
+          <h3>${escapeHtml(captcha.nom_etudiant)}</h3>
+          <div class="author">Type : <strong>${escapeHtml(captcha.fichier)}</strong></div>
+          <div class="description">${escapeHtml(captcha.description || '')}</div>
+          <div class="integration">type: "${escapeHtml(captcha.fichier)}"</div>
+        </div>
+      `
+
+      return card
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // UTILITAIRE : protection contre l'injection XSS
+    // ─────────────────────────────────────────────────────────
+    // Échappe les caractères HTML spéciaux dans les données BDD
+    // pour éviter qu'un texte malveillant injecte du code dans la page
+    function escapeHtml(str) {
+      const div = document.createElement('div')
+      div.textContent = str
+      return div.innerHTML
+    }
+
+    // Lance le chargement au démarrage
+    chargerGalerie()
+  </script>
+
+</body>
+</html>

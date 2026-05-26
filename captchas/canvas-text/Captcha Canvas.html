@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Captcha Canvas</title>
+  <style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@500;700&display=swap');
+
+  body {
+    font-family: 'Syne', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+    background: #f0f0f0;
+  }
+
+  .card {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 16px;
+    padding: 2rem;
+    width: 360px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  }
+
+  .card-header { text-align: center; margin-bottom: 1.5rem; }
+
+  .shield-icon {
+    width: 48px; height: 48px;
+    margin: 0 auto 0.75rem;
+    background: #E6F1FB;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .card-header h2 {
+    font-size: 18px; font-weight: 700;
+    letter-spacing: 0.05em; text-transform: uppercase;
+  }
+
+  .card-header p {
+    font-size: 12px; color: #888; margin-top: 4px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  canvas {
+    display: block; width: 100%; height: 80px;
+    border-radius: 8px; border: 1px solid #eee;
+    background: #f9f9f9; margin-bottom: 0.75rem;
+  }
+
+  .timer-bar-wrap {
+    height: 4px; background: #eee;
+    border-radius: 2px; margin-bottom: 0.5rem; overflow: hidden;
+  }
+
+  .timer-bar {
+    height: 100%; width: 100%; border-radius: 2px;
+    background: #378ADD; transition: width 1s linear, background 0.5s;
+  }
+
+  .timer-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px; color: #aaa;
+    text-align: right; margin-bottom: 1rem;
+  }
+
+  /* Les 3 points de tentatives */
+  .attempts-row {
+    display: flex; gap: 8px;
+    justify-content: center; margin-bottom: 1rem;
+  }
+
+  .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #eee; border: 1.5px solid #ccc;
+    transition: background 0.3s, border-color 0.3s, transform 0.2s;
+  }
+  .dot.used  { background: #E24B4A; border-color: #A32D2D; transform: scale(1.2); }
+  .dot.ok    { background: #639922; border-color: #3B6D11; }
+
+  input[type="text"] {
+    width: 100%; padding: 10px 14px;
+    font-size: 20px; font-family: 'Space Mono', monospace;
+    text-align: center; letter-spacing: 0.3em; text-transform: uppercase;
+    border: 1px solid #ccc; border-radius: 8px;
+    margin-bottom: 0.75rem; outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input[type="text"]:focus { border-color: #378ADD; box-shadow: 0 0 0 3px rgba(55,138,221,0.15); }
+  input[type="text"]:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-row { display: flex; gap: 8px; }
+
+  .btn {
+    flex: 1; padding: 10px;
+    font-size: 13px; font-family: 'Syne', sans-serif;
+    font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    border-radius: 8px; cursor: pointer;
+    border: 1px solid #ccc; background: white;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn:hover:not(:disabled) { background: #f5f5f5; }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-primary { background: #185FA5; color: white; border-color: #0C447C; }
+  .btn-primary:hover:not(:disabled) { background: #0C447C; }
+
+  .msg {
+    margin-top: 0.75rem; font-size: 13px;
+    font-family: 'Space Mono', monospace;
+    text-align: center; min-height: 18px; color: #888;
+  }
+  .msg.ok  { color: #3B6D11; }
+  .msg.err { color: #A32D2D; }
+
+  /* ===== OVERLAY DE BLOCAGE ===== */
+  .lockout {
+    position: absolute; inset: 0;
+    background: rgba(30,10,10,0.93);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    border-radius: 16px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s; z-index: 10;
+  }
+  .lockout.visible { opacity: 1; pointer-events: all; }
+
+  .lock-emoji { font-size: 40px; margin-bottom: 0.75rem; }
+
+  .lock-title {
+    font-size: 15px; font-weight: 700; color: #F7C1C1;
+    letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.35rem;
+  }
+  .lock-sub { font-family: 'Space Mono', monospace; font-size: 11px; color: #F09595; margin-bottom: 1.25rem; }
+
+  .lock-countdown {
+    font-family: 'Space Mono', monospace;
+    font-size: 52px; font-weight: 700; color: white; margin-bottom: 0.5rem;
+  }
+
+  .lock-progress { width: 140px; height: 3px; background: #501313; border-radius: 2px; overflow: hidden; }
+  .lock-progress-bar { height: 100%; background: #E24B4A; border-radius: 2px; transition: width 1s linear; }
+
+  /* Animation secousse sur l'input */
+  @keyframes inputShake {
+    0%,100% { transform: translateX(0); }
+    20%      { transform: translateX(-6px); }
+    40%      { transform: translateX(6px); }
+    60%      { transform: translateX(-4px); }
+    80%      { transform: translateX(4px); }
+  }
+  .shake { animation: inputShake 0.4s ease; }
+
+  /* Animation secousse sur le cadenas */
+  @keyframes lockShake {
+    0%,100% { transform: translateX(0) rotate(0); }
+    20%      { transform: translateX(-8px) rotate(-5deg); }
+    40%      { transform: translateX(8px) rotate(5deg); }
+    60%      { transform: translateX(-6px) rotate(-3deg); }
+    80%      { transform: translateX(6px) rotate(3deg); }
+  }
+  .shake-lock { animation: lockShake 0.6s ease; }
+
+  /* Confettis de validation */
+
+.confetti-piece {
+  position: absolute;
+  width: 8px; height: 8px;
+  border-radius: 2px;
+  opacity: 0;
+  pointer-events: none;
+  animation: confettiFall 1.2s ease-in forwards;
+}
+
+@keyframes confettiFall {
+  0%   { transform: translateY(-20px) rotate(0deg);   opacity: 1; }
+  100% { transform: translateY(320px) rotate(720deg); opacity: 0; }
+}
+</style>
+
+</head>
+<body>
+  <div class="card">
+
+    <!-- En-tête -->
+    <div class="card-header">
+      <div class="shield-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L4 6v6c0 5.25 3.5 9.74 8 11 4.5-1.26 8-5.75 8-11V6L12 2z" fill="#185FA5"/>
+          <path d="M9 12l2 2 4-4" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h2>Vérification</h2>
+      <p>Prouve que tu n'es pas un robot</p>
+    </div>
+
+    <!-- Canvas du captcha -->
+    <canvas id="monCanvas" width="320" height="80"></canvas>
+
+    <!-- Après le canvas, avant la timer-bar -->
+<button class="btn" id="btnSound" onclick="lireCode()">🔊 Écouter</button>
+
+    <!-- Barre de timer -->
+    <div class="timer-bar-wrap">
+      <div class="timer-bar" id="timerBar"></div>
+    </div>
+    <div class="timer-label" id="timerLabel">30s</div>
+
+    <!-- Les 3 points de tentatives -->
+    <div class="attempts-row">
+      <div class="dot" id="d0"></div>
+      <div class="dot" id="d1"></div>
+      <div class="dot" id="d2"></div>
+    </div>
+
+    <!-- Champ de saisie -->
+    <input type="text" id="saisie" placeholder="_ _ _ _" maxlength="4" autocomplete="off" />
+
+    <!-- Boutons -->
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btnOk"      onclick="verifier()">Valider</button>
+      <button class="btn"             id="btnRefresh" onclick="generer()">↺ Nouveau</button>
+    </div>
+
+    <!-- Message retour -->
+    <p class="msg" id="message"></p>
+
+    <!-- ===== OVERLAY DE BLOCAGE ===== -->
+    <div class="lockout" id="lockout">
+      <div class="lock-emoji" id="lockEmoji">🔒</div>
+      <div class="lock-title">Compte bloqué</div>
+      <div class="lock-sub">Trop de tentatives échouées</div>
+      <div class="lock-countdown" id="lockCount">10</div>
+      <div class="lock-progress">
+        <div class="lock-progress-bar" id="lockBar"></div>
+      </div>
+    </div>
+
+  </div>
+
+
+<script>
+  const canvas = document.getElementById("monCanvas")
+  const ctx    = canvas.getContext("2d")
+  const CHARS  = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+  const MAX_ATTEMPTS    = 3   // ← nombre de tentatives max
+  const LOCK_DURATION   = 10  // ← durée du blocage en secondes
+  const CAPTCHA_DURATION = 30 // ← durée du captcha en secondes
+
+  let codeActuel = ""
+  let attempts   = 0     // compteur de mauvaises réponses
+  let locked     = false // est-ce que l'utilisateur est bloqué ?
+  let captchaTimer = null
+  let lockTimer    = null
+  let captchaRemaining = CAPTCHA_DURATION
+
+
+
+  function lireCode() {
+  const u = new SpeechSynthesisUtterance(codeActuel.split("").join("  "))
+  u.lang = "en-US"
+  u.rate = 0.8
+  speechSynthesis.speak(u)
+}
+
+function lancerConfettis() {
+  const card = document.querySelector(".card")
+  const couleurs = ["#185FA5","#E24B4A","#639922","#F5A623","#533AB7","#0F6E56"]
+  for (let i = 0; i < 40; i++) {
+    const c = document.createElement("div")
+    c.className = "confetti-piece"
+    c.style.left            = Math.random() * 100 + "%"
+    c.style.top             = "0px"
+    c.style.background      = couleurs[Math.floor(Math.random() * couleurs.length)]
+    c.style.animationDelay  = Math.random() * 0.6 + "s"
+    c.style.width           = (6 + Math.random() * 8) + "px"
+    c.style.height          = (6 + Math.random() * 8) + "px"
+    card.appendChild(c)
+    setTimeout(() => c.remove(), 2000)
+  }
+}
+
+  // ── Génère 4 caractères aléatoires ──────────────────────────
+  function genererCode() {
+    let code = ""
+    for (let i = 0; i < 4; i++)
+      code += CHARS[Math.floor(Math.random() * CHARS.length)]
+    return code
+  }
+
+  // ── Dessine le captcha dans le canvas ───────────────────────
+  function dessiner(code) {
+    const w = canvas.width, h = canvas.height
+    ctx.clearRect(0, 0, w, h)
+
+    // Lignes parasites courbées
+    ctx.strokeStyle = "rgba(150,150,150,0.2)"
+    ctx.lineWidth = 1
+    for (let i = 0; i < 8; i++) {
+      ctx.beginPath()
+      ctx.moveTo(Math.random()*w, Math.random()*h)
+      ctx.bezierCurveTo(
+        Math.random()*w, Math.random()*h,
+        Math.random()*w, Math.random()*h,
+        Math.random()*w, Math.random()*h
+      )
+      ctx.stroke()
+    }
+
+    // Lettres colorées, penchées, décalées
+    const colors = ["#185FA5","#993556","#3B6D11","#854F0B","#533AB7","#0F6E56"]
+    for (let i = 0; i < code.length; i++) {
+      ctx.save()
+      const x     = 44 + i * 62
+      const y     = 52 + (Math.random() * 10 - 5)
+      const angle = (Math.random() * 28 - 14) * Math.PI / 180
+      ctx.translate(x, y)
+      ctx.rotate(angle)
+      ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)]
+      ctx.font = `bold ${28 + Math.floor(Math.random() * 8)}px monospace`
+      ctx.fillText(code[i], 0, 0)
+      ctx.restore()
+    }
+  }
+
+  // ── Met à jour la barre de timer visuellement ───────────────
+  function updateTimerUI() {
+    const pct = (captchaRemaining / CAPTCHA_DURATION) * 100
+    const bar = document.getElementById("timerBar")
+    bar.style.width = pct + "%"
+    // Change de couleur selon le temps restant
+    bar.style.background =
+      captchaRemaining <= 8  ? "#E24B4A" :  // rouge
+      captchaRemaining <= 15 ? "#BA7517" :  // orange
+                               "#378ADD"    // bleu
+    document.getElementById("timerLabel").textContent = captchaRemaining + "s"
+  }
+
+  // ── Démarre le compte à rebours du captcha ──────────────────
+  function demarrerTimer() {
+    clearInterval(captchaTimer)
+    captchaRemaining = CAPTCHA_DURATION
+    updateTimerUI()
+    captchaTimer = setInterval(() => {
+      captchaRemaining--
+      updateTimerUI()
+      if (captchaRemaining <= 0) {
+        clearInterval(captchaTimer)
+        generer() // renouvelle automatiquement
+      }
+    }, 1000)
+  }
+
+  // ── Génère un nouveau captcha complet ───────────────────────
+  function generer() {
+    if (locked) return // bloqué = on ne régénère pas
+    codeActuel = genererCode()
+    dessiner(codeActuel)
+    document.getElementById("saisie").value = ""
+    document.getElementById("message").textContent = ""
+    document.getElementById("message").className = "msg"
+    demarrerTimer()
+  }
+
+  // ── Met à jour les 3 points visuels ─────────────────────────
+  function updateDots() {
+    for (let i = 0; i < MAX_ATTEMPTS; i++) {
+      const d = document.getElementById("d" + i)
+      d.className = "dot" + (i < attempts ? " used" : "")
+    }
+  }
+
+  // ── Active ou désactive l'interface ─────────────────────────
+  function setUIDisabled(state) {
+    document.getElementById("saisie").disabled     = state
+    document.getElementById("btnOk").disabled      = state
+    document.getElementById("btnRefresh").disabled = state
+  }
+
+  // ── Déclenche l'overlay de blocage 10 secondes ──────────────
+  function triggerLockout() {
+    locked = true
+    clearInterval(captchaTimer)
+    setUIDisabled(true)
+
+    // Affiche l'overlay
+    const overlay = document.getElementById("lockout")
+    overlay.classList.add("visible")
+
+    // Relance l'animation du cadenas
+    const emoji = document.getElementById("lockEmoji")
+    emoji.classList.remove("shake-lock")
+    void emoji.offsetWidth // force le reflow pour relancer l'animation
+    emoji.classList.add("shake-lock")
+
+    // Compte à rebours de blocage
+    let remaining = LOCK_DURATION
+    document.getElementById("lockCount").textContent = remaining
+    document.getElementById("lockBar").style.width = "100%"
+
+    clearInterval(lockTimer)
+    lockTimer = setInterval(() => {
+      remaining--
+      document.getElementById("lockCount").textContent = remaining
+      document.getElementById("lockBar").style.width = (remaining / LOCK_DURATION * 100) + "%"
+
+      if (remaining <= 0) {
+        clearInterval(lockTimer)
+        locked   = false
+        attempts = 0
+        updateDots()
+        overlay.classList.remove("visible") // cache l'overlay
+        setUIDisabled(false)
+        generer() // nouveau captcha
+      }
+    }, 1000)
+  }
+
+  // ── Vérifie la saisie de l'utilisateur ──────────────────────
+  function verifier() {
+    if (locked) return
+    const saisie = document.getElementById("saisie").value.toUpperCase().trim()
+    const msg    = document.getElementById("message")
+
+    if (saisie === codeActuel) {
+      // ✅ Bonne réponse
+      msg.textContent = "✓ Captcha validé avec succès !"
+      msg.className   = "msg ok"
+      lancerConfettis()
+
+      clearInterval(captchaTimer)
+      attempts = 0
+      // Passe les 3 points en vert
+      for (let i = 0; i < MAX_ATTEMPTS; i++)
+        document.getElementById("d" + i).className = "dot ok"
+      // Succès → désactive, attend 2s, puis régénère
+setUIDisabled(true)
+setTimeout(() => {
+  generer()
+  setUIDisabled(false)
+}, 2000)
+
+    } else {
+      // ❌ Mauvaise réponse
+      attempts++
+      updateDots()
+
+      // Secoue le champ de saisie
+      const input = document.getElementById("saisie")
+      input.classList.remove("shake")
+      void input.offsetWidth
+      input.classList.add("shake")
+
+      if (attempts >= MAX_ATTEMPTS) {  // nombre de tentatives dépassé
+        // 3 échecs → blocage
+        msg.textContent = ""
+        setTimeout(triggerLockout, 300) // petit délai pour voir la 3ème animation
+      } else {
+        // Encore des tentatives disponibles
+        const restantes = MAX_ATTEMPTS - attempts
+        msg.textContent = `✗ Code incorrect — ${restantes} tentative${restantes > 1 ? "s" : ""} restante${restantes > 1 ? "s" : ""}`
+        msg.className   = "msg err"
+        setUIDisabled(true)
+setTimeout(() => {
+  generer()
+  setUIDisabled(false)
+}, 2000)
+      }
+    }
+  }
+
+// écouteur d'événement pour valider avec la touche "Entrée"
+  document.getElementById("saisie").addEventListener("keydown", function(e) {
+  if (e.key === "Enter") verifier()
+})
+
+  // ── Lancement initial ────────────────────────────────────────
+  generer()
+</script>
+
+
+
+
+</body>
+</html>

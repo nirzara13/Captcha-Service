@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Captcha Canvas</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@500;700&display=swap');
+
+    body {
+      font-family: 'Syne', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      background: #f0f0f0;
+    }
+
+    .card {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 16px;
+      padding: 2rem;
+      width: 360px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    }
+
+    .card-header { text-align: center; margin-bottom: 1.5rem; }
+
+    .shield-icon {
+      width: 48px; height: 48px;
+      margin: 0 auto 0.75rem;
+      background: #E6F1FB;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .card-header h2 {
+      font-size: 18px; font-weight: 700;
+      letter-spacing: 0.05em; text-transform: uppercase;
+    }
+
+    .card-header p {
+      font-size: 12px; color: #888; margin-top: 4px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    canvas {
+      display: block; width: 100%; height: 80px;
+      border-radius: 8px; border: 1px solid #eee;
+      background: #f9f9f9; margin-bottom: 0.75rem;
+    }
+
+    .timer-bar-wrap {
+      height: 4px; background: #eee;
+      border-radius: 2px; margin-bottom: 0.5rem; overflow: hidden;
+    }
+
+    .timer-bar {
+      height: 100%; width: 100%; border-radius: 2px;
+      background: #378ADD; transition: width 1s linear, background 0.5s;
+    }
+
+    .timer-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px; color: #aaa;
+      text-align: right; margin-bottom: 1rem;
+    }
+
+    .attempts-row {
+      display: flex; gap: 8px;
+      justify-content: center; margin-bottom: 1rem;
+    }
+
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #eee; border: 1.5px solid #ccc;
+      transition: background 0.3s, border-color 0.3s, transform 0.2s;
+    }
+    .dot.used { background: #E24B4A; border-color: #A32D2D; transform: scale(1.2); }
+    .dot.ok   { background: #639922; border-color: #3B6D11; }
+
+    input[type="text"] {
+      width: 100%; padding: 10px 14px;
+      font-size: 20px; font-family: 'Space Mono', monospace;
+      text-align: center; letter-spacing: 0.3em; text-transform: uppercase;
+      border: 1px solid #ccc; border-radius: 8px;
+      margin-bottom: 0.75rem; outline: none;
+      box-sizing: border-box;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="text"]:focus { border-color: #378ADD; box-shadow: 0 0 0 3px rgba(55,138,221,0.15); }
+    input[type="text"]:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-row { display: flex; gap: 8px; }
+
+    .btn {
+      flex: 1; padding: 10px;
+      font-size: 13px; font-family: 'Syne', sans-serif;
+      font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+      border-radius: 8px; cursor: pointer;
+      border: 1px solid #ccc; background: white;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn:hover:not(:disabled) { background: #f5f5f5; }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary { background: #185FA5; color: white; border-color: #0C447C; }
+    .btn-primary:hover:not(:disabled) { background: #0C447C; }
+
+    .btn-sound { margin-bottom: 0.75rem; width: 100%; }
+
+    .msg {
+      margin-top: 0.75rem; font-size: 13px;
+      font-family: 'Space Mono', monospace;
+      text-align: center; min-height: 18px; color: #888;
+    }
+    .msg.ok  { color: #3B6D11; }
+    .msg.err { color: #A32D2D; }
+
+    .lockout {
+      position: absolute; inset: 0;
+      background: rgba(30,10,10,0.93);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      border-radius: 16px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.35s; z-index: 10;
+    }
+    .lockout.visible { opacity: 1; pointer-events: all; }
+
+    .lock-emoji { font-size: 40px; margin-bottom: 0.75rem; }
+
+    .lock-title {
+      font-size: 15px; font-weight: 700; color: #F7C1C1;
+      letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.35rem;
+    }
+    .lock-sub { font-family: 'Space Mono', monospace; font-size: 11px; color: #F09595; margin-bottom: 1.25rem; }
+
+    .lock-countdown {
+      font-family: 'Space Mono', monospace;
+      font-size: 52px; font-weight: 700; color: white; margin-bottom: 0.5rem;
+    }
+
+    .lock-progress { width: 140px; height: 3px; background: #501313; border-radius: 2px; overflow: hidden; }
+    .lock-progress-bar { height: 100%; background: #E24B4A; border-radius: 2px; transition: width 1s linear; }
+
+    @keyframes inputShake {
+      0%,100% { transform: translateX(0); }
+      20%     { transform: translateX(-6px); }
+      40%     { transform: translateX(6px); }
+      60%     { transform: translateX(-4px); }
+      80%     { transform: translateX(4px); }
+    }
+    .shake { animation: inputShake 0.4s ease; }
+
+    @keyframes lockShake {
+      0%,100% { transform: translateX(0) rotate(0); }
+      20%     { transform: translateX(-8px) rotate(-5deg); }
+      40%     { transform: translateX(8px) rotate(5deg); }
+      60%     { transform: translateX(-6px) rotate(-3deg); }
+      80%     { transform: translateX(6px) rotate(3deg); }
+    }
+    .shake-lock { animation: lockShake 0.6s ease; }
+
+    .confetti-piece {
+      position: absolute;
+      width: 8px; height: 8px;
+      border-radius: 2px;
+      opacity: 0;
+      pointer-events: none;
+      animation: confettiFall 1.2s ease-in forwards;
+    }
+
+    @keyframes confettiFall {
+      0%   { transform: translateY(-20px) rotate(0deg);   opacity: 1; }
+      100% { transform: translateY(320px) rotate(720deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+
+    <div class="card-header">
+      <div class="shield-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L4 6v6c0 5.25 3.5 9.74 8 11 4.5-1.26 8-5.75 8-11V6L12 2z" fill="#185FA5"/>
+          <path d="M9 12l2 2 4-4" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h2>Vérification</h2>
+      <p>Prouve que tu n'es pas un robot</p>
+    </div>
+
+    <canvas id="monCanvas" width="320" height="80"></canvas>
+
+    <button class="btn btn-sound" id="btnSound" onclick="lireCode()">🔊 Écouter</button>
+
+    <div class="timer-bar-wrap">
+      <div class="timer-bar" id="timerBar"></div>
+    </div>
+    <div class="timer-label" id="timerLabel">120s</div>
+
+    <div class="attempts-row">
+      <div class="dot" id="d0"></div>
+      <div class="dot" id="d1"></div>
+      <div class="dot" id="d2"></div>
+    </div>
+
+    <input type="text" id="saisie" placeholder="_ _ _ _" maxlength="4" autocomplete="off" />
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btnOk"      onclick="verifier()">Valider</button>
+      <button class="btn"             id="btnRefresh" onclick="generer()">↺ Nouveau</button>
+    </div>
+
+    <p class="msg" id="message"></p>
+
+    <div class="lockout" id="lockout">
+      <div class="lock-emoji" id="lockEmoji">🔒</div>
+      <div class="lock-title">Compte bloqué</div>
+      <div class="lock-sub">Trop de tentatives échouées</div>
+      <div class="lock-countdown" id="lockCount">10</div>
+      <div class="lock-progress">
+        <div class="lock-progress-bar" id="lockBar"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+
+
+// ─── Communication avec page parent (postMessage) ───
+let API_KEY_OVERRIDE = null
+
+window.addEventListener('message', (event) => {
+  if (event.origin !== window.location.origin) return
+  if (event.data?.type === 'SET_API_KEY') {
+    API_KEY_OVERRIDE = event.data.apiKey
+    generer()
+  }
+})
+
+function getApiKey() {
+  return API_KEY_OVERRIDE || API_KEY
+}
+
+function notifyParent(type, data = {}) {
+  if (window.parent !== window) {
+    window.parent.postMessage({ type, ...data }, window.location.origin)
+  }
+}
+    // ─────────────────────────────────────────────────────────
+    // CONFIGURATION
+    // ─────────────────────────────────────────────────────────
+    // La clé API est injectée par le serveur lors de la requête
+    // Le placeholder {{API_KEY}} est remplacé par DEMO_API_KEY (.env)
+    // → Aucune clé en dur dans le code source, jamais dans Git
+    const API_KEY  = "{{API_KEY}}"
+    const API_BASE = "http://localhost:3000/api/v1/captcha"
+
+    const MAX_ATTEMPTS     = 3   // tentatives avant blocage
+    const LOCK_DURATION    = 10  // durée du blocage (secondes)
+    const CAPTCHA_DURATION = 30 // durée de vie d'un captcha côté serveur (secondes)
+
+    // ─────────────────────────────────────────────────────────
+    // ÉTAT DE L'APPLICATION
+    // ─────────────────────────────────────────────────────────
+    // currentCaptchaId : l'UUID du captcha en cours (donné par le serveur)
+    // currentCode      : les caractères à afficher (le payload)
+    //   ⚠️  Ce n'est PAS la solution - le serveur peut renvoyer un payload
+    //   différent de la solution (selon comment le plugin est écrit)
+    let currentCaptchaId = null
+    let currentCode      = ""
+    let attempts         = 0
+    let locked           = false
+    let captchaTimer     = null
+    let lockTimer        = null
+    let captchaRemaining = CAPTCHA_DURATION
+
+    // ─────────────────────────────────────────────────────────
+    // FONCTIONS UTILITAIRES (inchangées : pur design)
+    // ─────────────────────────────────────────────────────────
+    function lireCode() {
+      if (!currentCode) return
+      const u = new SpeechSynthesisUtterance(currentCode.split("").join("  "))
+      u.lang = "en-US"
+      u.rate = 0.8
+      speechSynthesis.speak(u)
+    }
+
+    function lancerConfettis() {
+      const card = document.querySelector(".card")
+      const couleurs = ["#185FA5","#E24B4A","#639922","#F5A623","#533AB7","#0F6E56"]
+      for (let i = 0; i < 40; i++) {
+        const c = document.createElement("div")
+        c.className = "confetti-piece"
+        c.style.left           = Math.random() * 100 + "%"
+        c.style.top            = "0px"
+        c.style.background     = couleurs[Math.floor(Math.random() * couleurs.length)]
+        c.style.animationDelay = Math.random() * 0.6 + "s"
+        c.style.width          = (6 + Math.random() * 8) + "px"
+        c.style.height         = (6 + Math.random() * 8) + "px"
+        card.appendChild(c)
+        setTimeout(() => c.remove(), 2000)
+      }
+    }
+
+    // Dessine les caractères reçus du serveur avec déformations aléatoires
+    function dessiner(code) {
+      const canvas = document.getElementById("monCanvas")
+      const ctx    = canvas.getContext("2d")
+      const w = canvas.width, h = canvas.height
+      ctx.clearRect(0, 0, w, h)
+
+      ctx.strokeStyle = "rgba(150,150,150,0.2)"
+      ctx.lineWidth = 1
+      for (let i = 0; i < 8; i++) {
+        ctx.beginPath()
+        ctx.moveTo(Math.random()*w, Math.random()*h)
+        ctx.bezierCurveTo(
+          Math.random()*w, Math.random()*h,
+          Math.random()*w, Math.random()*h,
+          Math.random()*w, Math.random()*h
+        )
+        ctx.stroke()
+      }
+
+      const colors = ["#185FA5","#993556","#3B6D11","#854F0B","#533AB7","#0F6E56"]
+      for (let i = 0; i < code.length; i++) {
+        ctx.save()
+        const x     = 44 + i * 62
+        const y     = 52 + (Math.random() * 10 - 5)
+        const angle = (Math.random() * 28 - 14) * Math.PI / 180
+        ctx.translate(x, y)
+        ctx.rotate(angle)
+        ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)]
+        ctx.font = `bold ${28 + Math.floor(Math.random() * 8)}px monospace`
+        ctx.fillText(code[i], 0, 0)
+        ctx.restore()
+      }
+    }
+
+    function updateTimerUI() {
+      const pct = (captchaRemaining / CAPTCHA_DURATION) * 100
+      const bar = document.getElementById("timerBar")
+      bar.style.width = pct + "%"
+      bar.style.background =
+        captchaRemaining <= 30 ? "#E24B4A" :
+        captchaRemaining <= 60 ? "#BA7517" :
+                                 "#378ADD"
+      document.getElementById("timerLabel").textContent = captchaRemaining + "s"
+    }
+
+    function demarrerTimer() {
+      clearInterval(captchaTimer)
+      captchaRemaining = CAPTCHA_DURATION
+      updateTimerUI()
+      captchaTimer = setInterval(() => {
+        captchaRemaining--
+        updateTimerUI()
+        if (captchaRemaining <= 0) {
+          clearInterval(captchaTimer)
+          generer() // le captcha a expiré, on en demande un nouveau
+        }
+      }, 1000)
+    }
+
+    function updateDots() {
+      for (let i = 0; i < MAX_ATTEMPTS; i++) {
+        const d = document.getElementById("d" + i)
+        d.className = "dot" + (i < attempts ? " used" : "")
+      }
+    }
+
+    function setUIDisabled(state) {
+      document.getElementById("saisie").disabled     = state
+      document.getElementById("btnOk").disabled      = state
+      document.getElementById("btnRefresh").disabled = state
+    }
+
+    function triggerLockout() {
+      locked = true
+      clearInterval(captchaTimer)
+      setUIDisabled(true)
+
+      const overlay = document.getElementById("lockout")
+      overlay.classList.add("visible")
+
+      const emoji = document.getElementById("lockEmoji")
+      emoji.classList.remove("shake-lock")
+      void emoji.offsetWidth
+      emoji.classList.add("shake-lock")
+
+      let remaining = LOCK_DURATION
+      document.getElementById("lockCount").textContent = remaining
+      document.getElementById("lockBar").style.width = "100%"
+
+      clearInterval(lockTimer)
+      lockTimer = setInterval(() => {
+        remaining--
+        document.getElementById("lockCount").textContent = remaining
+        document.getElementById("lockBar").style.width = (remaining / LOCK_DURATION * 100) + "%"
+
+        if (remaining <= 0) {
+          clearInterval(lockTimer)
+          locked   = false
+          attempts = 0
+          updateDots()
+          overlay.classList.remove("visible")
+          setUIDisabled(false)
+          generer()
+        }
+      }, 1000)
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // APPEL À L'API : GÉNÉRATION D'UN NOUVEAU CAPTCHA
+    // ─────────────────────────────────────────────────────────
+    // Appelle POST /api/v1/captcha/generate avec la clé API.
+    // Le serveur génère le captcha, stocke la solution en BDD,
+    // et nous renvoie l'ID + le payload à afficher.
+    async function generer() {
+      if (locked) return // pas de génération si on est bloqué
+
+      const msg = document.getElementById("message")
+      msg.textContent = "Chargement..."
+      msg.className = "msg"
+
+      try {
+        const res = await fetch(`${API_BASE}/generate`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${getApiKey()}`
+          },
+          body: JSON.stringify({ type: "canvas-text" })
+        })
+
+        if (!res.ok) {
+          throw new Error(`Erreur serveur ${res.status}`)
+        }
+
+        const data = await res.json()
+
+        // On stocke l'ID pour pouvoir vérifier plus tard
+        currentCaptchaId = data.captcha_id
+        // On récupère les caractères à dessiner depuis le payload
+        currentCode = data.payload.code
+
+        // On dessine le captcha et on réinitialise l'UI
+        dessiner(currentCode)
+        document.getElementById("saisie").value = ""
+        msg.textContent = ""
+
+        demarrerTimer()
+      } catch (err) {
+        msg.textContent = "❌ Impossible de charger le captcha"
+        msg.className = "msg err"
+        console.error(err)
+      }
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // APPEL À L'API : VÉRIFICATION DE LA RÉPONSE
+    // ─────────────────────────────────────────────────────────
+    // Envoie la saisie au serveur qui compare avec la solution
+    // stockée en BDD. Le client ne connaît JAMAIS la solution.
+    async function verifier() {
+      if (locked) return
+
+      const saisie = document.getElementById("saisie").value.trim()
+      const msg    = document.getElementById("message")
+
+      if (!saisie) {
+        msg.textContent = "Veuillez saisir une réponse"
+        msg.className = "msg err"
+        return
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/verify`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${getApiKey()}`
+          },
+          body: JSON.stringify({
+            captcha_id: currentCaptchaId,
+            answer: saisie
+          })
+        })
+
+        const data = await res.json()
+
+        // Le serveur a validé (vrai ou faux)
+        if (data.success) {
+
+            // ─── NOTIFIE LE PARENT (pour demo.html) ───
+  notifyParent('CAPTCHA_VALIDATED', { captcha_id: currentCaptchaId })
+          // ✅ Bonne réponse
+          msg.textContent = "✓ Captcha validé avec succès !"
+          msg.className = "msg ok"
+          lancerConfettis()
+
+          clearInterval(captchaTimer)
+          attempts = 0
+          for (let i = 0; i < MAX_ATTEMPTS; i++) {
+            document.getElementById("d" + i).className = "dot ok"
+          }
+
+          setUIDisabled(true)
+          setTimeout(() => {
+            generer()
+            setUIDisabled(false)
+          }, 2000)
+
+        } else {
+          // ❌ Mauvaise réponse (ou captcha expiré/déjà utilisé)
+          attempts++
+          updateDots()
+
+          const input = document.getElementById("saisie")
+          input.classList.remove("shake")
+          void input.offsetWidth
+          input.classList.add("shake")
+
+          if (attempts >= MAX_ATTEMPTS) {
+            msg.textContent = ""
+            setTimeout(triggerLockout, 300)
+          } else {
+            const restantes = MAX_ATTEMPTS - attempts
+            msg.textContent = `✗ Code incorrect — ${restantes} tentative${restantes > 1 ? "s" : ""} restante${restantes > 1 ? "s" : ""}`
+            msg.className = "msg err"
+            setUIDisabled(true)
+            setTimeout(() => {
+              generer()
+              setUIDisabled(false)
+            }, 1500)
+          }
+        }
+      } catch (err) {
+        msg.textContent = "❌ Erreur de connexion au serveur"
+        msg.className = "msg err"
+        console.error(err)
+      }
+    }
+
+    // Validation avec la touche Entrée
+    document.getElementById("saisie").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") verifier()
+    })
+
+
+    // Lancement initial : on demande un premier captcha au serveur
+    generer()
+  </script>
+</body>
+</html>
